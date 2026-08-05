@@ -1,0 +1,16 @@
+{
+  "config": "sac_force",
+  "label": "SAC + contact forces (mod 2)",
+  "steps": 200000,
+  "seed": 0,
+  "seconds": 1034.2,
+  "episodes": 20,
+  "mean_return": 43.301500000000004,
+  "std_return": 126.74627999570637,
+  "sem_return": 28.341329796562118,
+  "success_rate": 0.0,
+  "grasp_rate": 0.0,
+  "mean_best_distance": 0.369795,
+  "intervention_fraction": null,
+  "mean_correction": null
+}

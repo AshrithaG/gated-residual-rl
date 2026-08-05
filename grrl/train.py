@@ -140,11 +140,17 @@ def main():
     ap.add_argument("configs", nargs="+")
     ap.add_argument("--steps", type=int, default=200_000)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--seeds", nargs="+", type=int, default=None,
+                    help="run several seeds; overrides --seed. Error bars over "
+                         "seeds are the only honest way to compare two configs "
+                         "whose success rates differ by less than the noise.")
     ap.add_argument("--eval-every", type=int, default=10_000)
     ap.add_argument("--eval-episodes", type=int, default=10)
     args = ap.parse_args()
-    for name in args.configs:
-        train(name, args.steps, args.seed, args.eval_every, args.eval_episodes)
+    seeds = args.seeds if args.seeds else [args.seed]
+    for seed in seeds:
+        for name in args.configs:
+            train(name, args.steps, seed, args.eval_every, args.eval_episodes)
 
 
 if __name__ == "__main__":

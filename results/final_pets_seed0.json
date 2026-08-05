@@ -1,0 +1,17 @@
+{
+  "config": "pets",
+  "label": "PETS (model-based, MPPI)",
+  "steps": 40000,
+  "seed": 0,
+  "seconds": 1304.9,
+  "buffer": 40000,
+  "episodes": 10,
+  "mean_return": 10.422,
+  "std_return": 1.19234055537837,
+  "sem_return": 0.37705119015857774,
+  "success_rate": 0.0,
+  "grasp_rate": 0.0,
+  "mean_best_distance": 0.44247999999999993,
+  "intervention_fraction": null,
+  "mean_correction": null
+}

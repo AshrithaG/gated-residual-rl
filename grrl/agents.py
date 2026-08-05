@@ -68,6 +68,18 @@ CONFIGS: dict[str, Config] = {
         "sac_force_aux", algo="sac", observation="force",
         kwargs={"aux_contact": True},
         label="SAC + forces + aux contact loss (mod 2)", role="mod2"),
+    # Modification 2, composed with modification 1 instead of with from-scratch
+    # SAC. Contact forces can only inform a policy that makes contact, and a
+    # from-scratch agent has a 0% grasp rate here: the sensor reads zero for the
+    # entire run. On top of the residual, the gripper holds the peg most of the
+    # time, so the channel finally carries something.
+    "sac_gated_force": Config(
+        "sac_gated_force", algo="sac", observation="force", wrapper="gated",
+        label="SAC + gated residual + forces (mod 1 + 2)", role="mod2"),
+    "sac_gated_force_aux": Config(
+        "sac_gated_force_aux", algo="sac", observation="force", wrapper="gated",
+        kwargs={"aux_contact": True},
+        label="SAC + gated residual + forces + aux loss (mod 1 + 2)", role="mod2"),
 }
 
 

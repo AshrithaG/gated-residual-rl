@@ -1,0 +1,16 @@
+{
+  "config": "ppo",
+  "label": "PPO (on-policy PG)",
+  "steps": 200000,
+  "seed": 0,
+  "seconds": 129.5,
+  "episodes": 20,
+  "mean_return": 15.016,
+  "std_return": 11.971178471645972,
+  "sem_return": 2.676836883338243,
+  "success_rate": 0.0,
+  "grasp_rate": 0.0,
+  "mean_best_distance": 0.39741499999999996,
+  "intervention_fraction": null,
+  "mean_correction": null
+}

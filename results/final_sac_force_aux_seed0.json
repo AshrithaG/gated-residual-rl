@@ -1,0 +1,16 @@
+{
+  "config": "sac_force_aux",
+  "label": "SAC + forces + aux contact loss (mod 2)",
+  "steps": 200000,
+  "seed": 0,
+  "seconds": 1665.2,
+  "episodes": 20,
+  "mean_return": 15.157500000000002,
+  "std_return": 7.883416058410212,
+  "sem_return": 1.7627854201518687,
+  "success_rate": 0.0,
+  "grasp_rate": 0.0,
+  "mean_best_distance": 0.39059000000000005,
+  "intervention_fraction": null,
+  "mean_correction": null
+}

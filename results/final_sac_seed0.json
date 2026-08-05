@@ -1,0 +1,16 @@
+{
+  "config": "sac",
+  "label": "SAC (off-policy Q)",
+  "steps": 200000,
+  "seed": 0,
+  "seconds": 1027.3,
+  "episodes": 20,
+  "mean_return": 280.85499999999996,
+  "std_return": 357.33301766699367,
+  "sem_return": 79.90209181085311,
+  "success_rate": 0.0,
+  "grasp_rate": 0.05,
+  "mean_best_distance": 0.30519,
+  "intervention_fraction": null,
+  "mean_correction": null
+}
