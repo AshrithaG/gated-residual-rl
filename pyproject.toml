@@ -1,0 +1,29 @@
+[project]
+name = "gated-residual-rl"
+version = "0.1.0"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "gymnasium>=1.0",
+    "mujoco>=3.1",
+    "metaworld",
+    "stable-baselines3>=2.4",
+    "torch>=2.4",
+    "numpy>=1.26",
+    "imageio[ffmpeg]>=2.34",
+    "matplotlib>=3.8",
+    "tensorboard>=2.16",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[tool.uv.sources]
+metaworld = { git = "https://github.com/Farama-Foundation/Metaworld.git" }
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

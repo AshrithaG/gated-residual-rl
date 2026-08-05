@@ -1,0 +1,107 @@
+[
+  {
+    "name": "ideal",
+    "calibration_offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "action_noise": 0.0,
+    "gripper_delay": 0,
+    "episodes": 25,
+    "success_rate": 0.84,
+    "grasp_rate": 0.96,
+    "mean_return": 3350.009199999999,
+    "mean_best_distance": 0.034179999999999995
+  },
+  {
+    "name": "noise_only",
+    "calibration_offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "action_noise": 0.1,
+    "gripper_delay": 0,
+    "episodes": 25,
+    "success_rate": 0.84,
+    "grasp_rate": 1.0,
+    "mean_return": 3367.6056,
+    "mean_best_distance": 0.03472
+  },
+  {
+    "name": "small_offset",
+    "calibration_offset": [
+      0.0,
+      -0.02,
+      0.0
+    ],
+    "action_noise": 0.05,
+    "gripper_delay": 0,
+    "episodes": 25,
+    "success_rate": 0.84,
+    "grasp_rate": 0.84,
+    "mean_return": 3683.6672000000003,
+    "mean_best_distance": 0.044711999999999995
+  },
+  {
+    "name": "medium_offset",
+    "calibration_offset": [
+      0.0,
+      -0.035,
+      0.012
+    ],
+    "action_noise": 0.05,
+    "gripper_delay": 2,
+    "episodes": 25,
+    "success_rate": 0.8,
+    "grasp_rate": 0.56,
+    "mean_return": 3610.8075999999996,
+    "mean_best_distance": 0.053360000000000005
+  },
+  {
+    "name": "large_offset",
+    "calibration_offset": [
+      0.0,
+      -0.05,
+      0.02
+    ],
+    "action_noise": 0.05,
+    "gripper_delay": 2,
+    "episodes": 25,
+    "success_rate": 0.0,
+    "grasp_rate": 0.92,
+    "mean_return": 1259.348,
+    "mean_best_distance": 0.11903999999999999
+  },
+  {
+    "name": "delay_only",
+    "calibration_offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "action_noise": 0.0,
+    "gripper_delay": 4,
+    "episodes": 25,
+    "success_rate": 0.88,
+    "grasp_rate": 0.92,
+    "mean_return": 3571.3388000000004,
+    "mean_best_distance": 0.025868
+  },
+  {
+    "name": "hard",
+    "calibration_offset": [
+      0.01,
+      -0.06,
+      0.02
+    ],
+    "action_noise": 0.1,
+    "gripper_delay": 3,
+    "episodes": 25,
+    "success_rate": 0.0,
+    "grasp_rate": 0.92,
+    "mean_return": 1224.3912,
+    "mean_best_distance": 0.130984
+  }
+]
