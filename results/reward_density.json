@@ -1,0 +1,28 @@
+[
+  {
+    "config": "random",
+    "label": "random agent",
+    "steps": 5000,
+    "reward_mean_per_step": 0.015,
+    "reward_max_per_step": 0.0568,
+    "reward_p99_per_step": 0.0294,
+    "frac_steps_reward_above_0.1": 0.0,
+    "frac_steps_reward_above_1.0": 0.0,
+    "frac_steps_holding_peg": 0.0,
+    "obs_dims": 39,
+    "obs_dims_effectively_constant": 25
+  },
+  {
+    "config": "base",
+    "label": "frozen base policy",
+    "steps": 5000,
+    "reward_mean_per_step": 4.6012,
+    "reward_max_per_step": 10.0,
+    "reward_p99_per_step": 10.0,
+    "frac_steps_reward_above_0.1": 0.8294,
+    "frac_steps_reward_above_1.0": 0.7424,
+    "frac_steps_holding_peg": 0.0488,
+    "obs_dims": 39,
+    "obs_dims_effectively_constant": 23
+  }
+]
