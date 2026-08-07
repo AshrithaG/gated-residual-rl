@@ -1,14 +1,19 @@
-"""The figure the rubric asks for: mean return against environment steps, every
-method on shared axes, with the random agent as a flat reference line.
+"""Figures for the report.
 
-The frozen base policy is drawn as a second flat line. It is the number the
-modifications have to beat, and leaving it off would let a residual look like a
-success for merely exceeding random.
+The rubric asks for every method on one set of axes, mean return against
+training environment steps, with the random agent as a constant line. That is
+figure one. The other two carry the findings that the return axis cannot show:
+what the gate learned to do, and what happened when the two modifications were
+composed.
+
+Curves from repeated seeds are stored in the same file and separated here by
+step index, since every seed evaluates on the same schedule.
 """
 
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 from pathlib import Path
 
 import matplotlib
@@ -17,147 +22,243 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from grrl import agents  # noqa: E402
-from grrl.evaluate import RESULTS, load_curve  # noqa: E402
-
+RESULTS = Path("results")
+CURVES = RESULTS / "curves"
 FIGURES = RESULTS / "figures"
 
 STYLE = {
-    "ppo": ("#d64545", "-"),
-    "sac": ("#4b7ade", "-"),
-    "pets": ("#3f9d54", "-"),
-    "sac_residual": ("#c8a02a", "--"),
-    "sac_gated": ("#8b5cd6", "-"),
-    "sac_force": ("#2aa198", "--"),
-    "sac_force_aux": ("#d9772e", "-"),
+    "random": ("#8a8f98", "random agent"),
+    "base": ("#444444", "frozen base policy (no learning)"),
+    "ppo": ("#d64545", "PPO (on-policy PG)"),
+    "sac": ("#d9772e", "SAC (off-policy Q)"),
+    "pets": ("#8b5cd6", "PETS (model-based)"),
+    "sac_force": ("#b08968", "SAC + forces (mod 2)"),
+    "sac_force_aux": ("#8d6e63", "SAC + forces + aux (mod 2)"),
+    "sac_residual": ("#3f9d54", "always-on residual"),
+    "sac_gated": ("#4b7ade", "gated residual (mod 1)"),
+    "sac_gated_force": ("#c8a02a", "gated + forces (mod 1+2)"),
+    "sac_gated_force_aux": ("#a08020", "gated + forces + aux (mod 1+2)"),
 }
-CURVE_ORDER = ["ppo", "sac", "pets", "sac_residual", "sac_gated",
-               "sac_force", "sac_force_aux"]
 
 
-def baseline(name: str) -> dict | None:
-    path = RESULTS / f"baseline_{name}.json"
-    return json.loads(path.read_text()) if path.exists() else None
+def load_curve(name: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, int] | None:
+    """Return (steps, mean, spread, n_seeds), grouping repeated seeds by step."""
+    path = CURVES / f"{name}.json"
+    if not path.exists():
+        return None
+    points = json.loads(path.read_text())["points"]
+    by_step: dict[int, list[dict]] = defaultdict(list)
+    for p in points:
+        by_step[int(p["steps"])].append(p)
+    steps = np.array(sorted(by_step))
+    runs = [by_step[s] for s in steps]
+    mean = np.array([np.mean([p["mean_return"] for p in r]) for r in runs])
+    spread = np.array([np.std([p["mean_return"] for p in r]) for r in runs])
+    n = int(np.median([len(r) for r in runs]))
+    return steps, mean, spread, n
+
+
+def load_final(name: str) -> list[dict]:
+    return [json.loads(p.read_text()) for p in RESULTS.glob(f"final_{name}_seed*.json")]
+
+
+def _flat_line(ax, name: str, xmax: float):
+    """A policy that does no learning is a horizontal line, not a curve."""
+    finals = load_final(name)
+    if not finals:
+        return
+    value = float(np.mean([f["mean_return"] for f in finals]))
+    color, label = STYLE[name]
+    ax.axhline(value, color=color, ls="--", lw=1.5,
+               label=f"{label} — {value:.0f}")
+    _ = xmax
 
 
 def learning_curves(out: Path | None = None):
-    fig, ax = plt.subplots(figsize=(11, 6))
-    plotted = 0
+    order = ["ppo", "sac", "pets", "sac_force", "sac_force_aux",
+             "sac_residual", "sac_gated", "sac_gated_force", "sac_gated_force_aux"]
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.2))
 
-    for name in CURVE_ORDER:
-        curve = load_curve(name)
-        if not curve or not curve["points"]:
+    # left: the figure the rubric asks for, every method on shared axes
+    ax = axes[0]
+    xmax = 0
+    for name in order:
+        loaded = load_curve(name)
+        if loaded is None:
             continue
-        pts = sorted(curve["points"], key=lambda p: p["steps"])
-        x = np.array([p["steps"] for p in pts])
-        y = np.array([p["mean_return"] for p in pts])
-        sem = np.array([p.get("sem_return", 0.0) for p in pts])
-        color, ls = STYLE.get(name, ("#333", "-"))
-        label = agents.get(name).label
-        ax.plot(x, y, ls, color=color, lw=1.8, label=label)
-        ax.fill_between(x, y - sem, y + sem, color=color, alpha=0.15)
-        plotted += 1
-
-    for key, color, text in (("random", "#8a8f98", "random agent"),
-                             ("base", "#000000", "frozen base policy")):
-        b = baseline(key)
-        if not b:
-            continue
-        ax.axhline(b["mean_return"], color=color, ls=":", lw=1.5,
-                   label=f"{text} ({b['mean_return']:.0f}, "
-                         f"{b['success_rate']:.0%} success)")
-
+        steps, mean, spread, n = loaded
+        color, label = STYLE[name]
+        xmax = max(xmax, steps.max())
+        suffix = f" (n={n})" if n > 1 else ""
+        ax.plot(steps, mean, color=color, lw=1.8, label=label + suffix)
+        if n > 1:
+            ax.fill_between(steps, mean - spread, mean + spread,
+                            color=color, alpha=0.15)
+    for flat in ("random", "base"):
+        _flat_line(ax, flat, xmax)
     ax.set_xlabel("environment steps")
-    ax.set_ylabel("mean return over 10 held-out episodes")
-    ax.set_title("Peg insertion: every method on shared axes "
-                 "(shaded band is standard error)", fontsize=12)
-    ax.legend(fontsize=9, loc="lower right")
+    ax.set_ylabel("mean return over 10 evaluation episodes")
+    ax.set_title("Return", fontsize=11)
     ax.grid(alpha=0.25)
+    ax.legend(fontsize=7.5, loc="center left", framealpha=0.92)
+
+    # right: success rate, the metric that actually says whether the peg went in.
+    # Return and success are not interchangeable here -- a policy can accumulate
+    # reward by hovering near the hole without ever inserting.
+    ax = axes[1]
+    for name in order:
+        path = CURVES / f"{name}.json"
+        if not path.exists():
+            continue
+        points = json.loads(path.read_text())["points"]
+        by_step: dict[int, list[float]] = defaultdict(list)
+        for p in points:
+            by_step[int(p["steps"])].append(p["success_rate"] * 100)
+        steps = np.array(sorted(by_step))
+        mean = np.array([np.mean(by_step[s]) for s in steps])
+        color, label = STYLE[name]
+        ax.plot(steps, mean, color=color, lw=1.8, label=label)
+    base = load_final("base")
+    if base:
+        v = float(np.mean([f["success_rate"] for f in base])) * 100
+        ax.axhline(v, color="#444", ls="--", lw=1.5, label=f"frozen base — {v:.0f}%")
+    ax.axhline(0, color="#8a8f98", ls="--", lw=1.5, label="random agent — 0%")
+    ax.set_xlabel("environment steps")
+    ax.set_ylabel("success rate (%)")
+    ax.set_ylim(-4, 104)
+    ax.set_title("Task success", fontsize=11)
+    ax.grid(alpha=0.25)
+
+    fig.suptitle("Peg insertion, 200k steps per run "
+                 "(shaded band = ±1 sd over seeds)", fontsize=12)
     FIGURES.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
-    path = out or (FIGURES / "learning_curves.png")
+    path = out or FIGURES / "learning_curves.png"
     fig.savefig(path, dpi=150)
-    print(f"wrote {path} ({plotted} learning curves)")
+    print("wrote", path)
 
 
-def success_and_gating(out: Path | None = None):
-    """Success rate is the task metric; gate-open fraction is what modification 1
-    actually claims to control, so they share a figure."""
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
+def gating_behaviour(out: Path | None = None):
+    """What the gate actually learned, which the return axis cannot show."""
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6))
 
     ax = axes[0]
-    for name in CURVE_ORDER:
-        curve = load_curve(name)
-        if not curve or not curve["points"]:
+    for name in ("sac_gated", "sac_gated_force"):
+        path = CURVES / f"{name}.json"
+        if not path.exists():
             continue
-        pts = sorted(curve["points"], key=lambda p: p["steps"])
-        color, ls = STYLE.get(name, ("#333", "-"))
-        ax.plot([p["steps"] for p in pts],
-                [p.get("success_rate", 0.0) for p in pts], ls, color=color, lw=1.6,
-                label=agents.get(name).label)
-    for key, color in (("random", "#8a8f98"), ("base", "#000000")):
-        b = baseline(key)
-        if b:
-            ax.axhline(b["success_rate"], color=color, ls=":", lw=1.5)
+        points = json.loads(path.read_text())["points"]
+        by_step: dict[int, list[float]] = defaultdict(list)
+        for p in points:
+            by_step[int(p["steps"])].append(p.get("intervention_fraction", 0.0) * 100)
+        steps = np.array(sorted(by_step))
+        mean = np.array([np.mean(by_step[s]) for s in steps])
+        sd = np.array([np.std(by_step[s]) for s in steps])
+        color, label = STYLE[name]
+        ax.plot(steps, mean, color=color, lw=1.8, label=label)
+        ax.fill_between(steps, mean - sd, mean + sd, color=color, alpha=0.15)
+    ax.axhline(100, color="#3f9d54", ls="--", lw=1.5,
+               label="always-on residual (100% by construction)")
     ax.set_xlabel("environment steps")
-    ax.set_ylabel("success rate")
-    ax.set_ylim(-0.02, 1.02)
-    ax.set_title("Insertion success rate", fontsize=11)
-    ax.legend(fontsize=8, loc="upper left")
+    ax.set_ylabel("% of timesteps the learned policy holds control")
+    ax.set_ylim(0, 108)
+    # Titled from what three seeds actually show. On seed 0 alone the rate rose
+    # to 76% and then fell to ~34%, which looked like the gate learning to hand
+    # control back. That pattern did not replicate: averaged over seeds it climbs
+    # and then plateaus near 60%.
+    ax.set_title("The gate converges to partial control, not full takeover",
+                 fontsize=11)
+    ax.legend(fontsize=8, loc="lower right")
     ax.grid(alpha=0.25)
 
+    # right: per-seed success, because the spread is the finding
     ax = axes[1]
-    drew = False
-    for name in ("sac_gated", "sac_residual"):
-        curve = load_curve(name)
-        if not curve:
+    configs = ["sac_residual", "sac_gated", "sac_gated_force"]
+    for i, name in enumerate(configs):
+        finals = load_final(name)
+        if not finals:
             continue
-        pts = [p for p in sorted(curve["points"], key=lambda p: p["steps"])
-               if p.get("intervention_fraction") is not None]
-        if not pts:
-            continue
-        color, ls = STYLE.get(name, ("#333", "-"))
-        ax.plot([p["steps"] for p in pts],
-                [p["intervention_fraction"] for p in pts], ls, color=color, lw=1.8,
-                label=agents.get(name).label)
-        drew = True
-    ax.set_xlabel("environment steps")
-    ax.set_ylabel("fraction of steps the residual is applied")
-    ax.set_ylim(-0.02, 1.02)
-    ax.set_title("How often the learner chooses to intervene", fontsize=11)
-    if drew:
-        ax.legend(fontsize=8)
-    ax.grid(alpha=0.25)
+        vals = [f["success_rate"] * 100 for f in finals]
+        color, label = STYLE[name]
+        ax.scatter([i] * len(vals), vals, color=color, s=70, zorder=3,
+                   label=f"{label}: {np.mean(vals):.0f}% ± {np.std(vals):.0f}")
+        ax.plot([i - 0.16, i + 0.16], [np.mean(vals)] * 2, color=color, lw=2.5)
+    base = load_final("base")
+    if base:
+        # average over seeds, or this disagrees with the results table
+        bv = float(np.mean([f["success_rate"] for f in base])) * 100
+        ax.axhline(bv, color="#444", ls="--", lw=1.5,
+                   label=f"frozen base policy: {bv:.0f}%")
+    ax.set_xticks(range(len(configs)),
+                  ["always-on\nresidual", "gated\n(mod 1)", "gated + forces\n(mod 1+2)"],
+                  fontsize=9)
+    ax.set_ylabel("success rate, 20 evaluation episodes")
+    ax.set_ylim(0, 105)
+    ax.set_title("Every seed shown: gating is tighter, forces are worse",
+                 fontsize=11)
+    ax.legend(fontsize=8, loc="lower left")
+    ax.grid(axis="y", alpha=0.25)
 
     fig.tight_layout()
-    path = out or (FIGURES / "success_and_gating.png")
+    path = out or FIGURES / "gating.png"
     fig.savefig(path, dpi=150)
-    print(f"wrote {path}")
+    print("wrote", path)
+
+
+def reward_density(out: Path | None = None):
+    """Why the from-scratch curves are flat: the reward a random policy can
+    reach carries almost no signal."""
+    path = RESULTS / "reward_density.json"
+    if not path.exists():
+        return
+    rows = json.loads(path.read_text())
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    labels = [r["label"] for r in rows]
+    means = [r["reward_mean_per_step"] for r in rows]
+    maxes = [r["reward_max_per_step"] for r in rows]
+    x = np.arange(len(rows))
+    ax.bar(x - 0.2, means, 0.4, label="mean reward per step", color="#4b7ade")
+    ax.bar(x + 0.2, maxes, 0.4, label="max reward seen", color="#4b7ade", alpha=0.45)
+    ax.set_yscale("log")
+    ax.set_xticks(x, labels, fontsize=9)
+    ax.set_ylabel("reward per step (log scale)")
+    if len(rows) >= 2 and rows[0]["reward_mean_per_step"] > 0:
+        ratio = rows[1]["reward_mean_per_step"] / rows[0]["reward_mean_per_step"]
+        ax.set_title(f"The base policy sees {ratio:.0f}x the reward density that "
+                     f"random exploration does", fontsize=11)
+    ax.legend(fontsize=9)
+    ax.grid(axis="y", alpha=0.25, which="both")
+    fig.tight_layout()
+    p = out or FIGURES / "reward_density.png"
+    fig.savefig(p, dpi=150)
+    print("wrote", p)
 
 
 def table() -> str:
-    rows = ["| method | role | final return | success | gate open |",
-            "|---|---|---|---|---|"]
-    for key, label in (("random", "baseline"), ("base", "baseline")):
-        b = baseline(key)
-        if b:
-            rows.append(f"| {b['label']} | {label} | {b['mean_return']:.0f} | "
-                        f"{b['success_rate']:.0%} | - |")
-    for name in CURVE_ORDER:
-        finals = sorted(RESULTS.glob(f"final_{name}_seed*.json"))
+    order = ["random", "base", "ppo", "sac", "pets", "sac_force", "sac_force_aux",
+             "sac_residual", "sac_gated", "sac_gated_force", "sac_gated_force_aux"]
+    lines = ["| method | seeds | success rate | return | intervention |",
+             "|---|---|---|---|---|"]
+    for name in order:
+        finals = load_final(name)
         if not finals:
             continue
-        blob = json.loads(finals[0].read_text())
-        gate = blob.get("intervention_fraction")
-        rows.append(f"| {blob['label']} | {agents.get(name).role} | "
-                    f"{blob['mean_return']:.0f} | {blob['success_rate']:.0%} | "
-                    f"{'-' if gate is None else f'{gate:.0%}'} |")
-    out = "\n".join(rows)
+        s = np.array([f["success_rate"] for f in finals]) * 100
+        r = np.array([f["mean_return"] for f in finals])
+        iv = [f.get("intervention_fraction") for f in finals]
+        iv = [v for v in iv if v is not None]
+        iv_txt = f"{np.mean(iv) * 100:.0f}%" if iv else "—"
+        sd_s = f" ± {s.std():.0f}" if len(s) > 1 else ""
+        sd_r = f" ± {r.std():.0f}" if len(r) > 1 else ""
+        lines.append(f"| {STYLE[name][1]} | {len(finals)} | {s.mean():.0f}%{sd_s} | "
+                     f"{r.mean():.0f}{sd_r} | {iv_txt} |")
+    out = "\n".join(lines)
     (RESULTS / "results_table.md").write_text(out + "\n")
     return out
 
 
 if __name__ == "__main__":
     learning_curves()
-    success_and_gating()
+    gating_behaviour()
+    reward_density()
     print("\n" + table())

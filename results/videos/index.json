@@ -1,0 +1,210 @@
+{
+  "random": {
+    "label": "random agent",
+    "clips": [
+      {
+        "file": "random_ep0.mp4",
+        "episode": 0,
+        "success": 0.0,
+        "return": 3.9,
+        "intervention_fraction": null
+      },
+      {
+        "file": "random_ep1.mp4",
+        "episode": 1,
+        "success": 0.0,
+        "return": 8.4,
+        "intervention_fraction": null
+      },
+      {
+        "file": "random_ep2.mp4",
+        "episode": 2,
+        "success": 0.0,
+        "return": 6.3,
+        "intervention_fraction": null
+      }
+    ]
+  },
+  "base": {
+    "label": "frozen base policy",
+    "clips": [
+      {
+        "file": "base_ep0.mp4",
+        "episode": 0,
+        "success": 0.0,
+        "return": 1018.2,
+        "intervention_fraction": 0.0
+      },
+      {
+        "file": "base_ep1.mp4",
+        "episode": 1,
+        "success": 1.0,
+        "return": 1676.9,
+        "intervention_fraction": 0.0
+      },
+      {
+        "file": "base_ep2.mp4",
+        "episode": 2,
+        "success": 1.0,
+        "return": 4315.5,
+        "intervention_fraction": 0.0
+      }
+    ]
+  },
+  "sac": {
+    "label": "SAC (off-policy Q)",
+    "clips": [
+      {
+        "file": "sac_ep0.mp4",
+        "episode": 0,
+        "success": 0.0,
+        "return": 19.9,
+        "intervention_fraction": null
+      },
+      {
+        "file": "sac_ep1.mp4",
+        "episode": 1,
+        "success": 0.0,
+        "return": 19.9,
+        "intervention_fraction": null
+      },
+      {
+        "file": "sac_ep2.mp4",
+        "episode": 2,
+        "success": 0.0,
+        "return": 126.1,
+        "intervention_fraction": null
+      }
+    ]
+  },
+  "ppo": {
+    "label": "PPO (on-policy PG)",
+    "clips": [
+      {
+        "file": "ppo_ep0.mp4",
+        "episode": 0,
+        "success": 0.0,
+        "return": 21.7,
+        "intervention_fraction": null
+      },
+      {
+        "file": "ppo_ep1.mp4",
+        "episode": 1,
+        "success": 0.0,
+        "return": 21.7,
+        "intervention_fraction": null
+      },
+      {
+        "file": "ppo_ep2.mp4",
+        "episode": 2,
+        "success": 0.0,
+        "return": 10.0,
+        "intervention_fraction": null
+      }
+    ]
+  },
+  "pets": {
+    "label": "PETS (model-based, MPPI)",
+    "clips": [
+      {
+        "file": "pets_ep0.mp4",
+        "episode": 0,
+        "success": 0.0,
+        "return": 11.6,
+        "intervention_fraction": null
+      },
+      {
+        "file": "pets_ep1.mp4",
+        "episode": 1,
+        "success": 0.0,
+        "return": 12.3,
+        "intervention_fraction": null
+      },
+      {
+        "file": "pets_ep2.mp4",
+        "episode": 2,
+        "success": 0.0,
+        "return": 9.4,
+        "intervention_fraction": null
+      }
+    ]
+  },
+  "sac_residual": {
+    "label": "SAC + always-on residual",
+    "clips": [
+      {
+        "file": "sac_residual_ep0.mp4",
+        "episode": 0,
+        "success": 1.0,
+        "return": 1789.5,
+        "intervention_fraction": 1.0
+      },
+      {
+        "file": "sac_residual_ep1.mp4",
+        "episode": 1,
+        "success": 0.0,
+        "return": 943.8,
+        "intervention_fraction": 1.0
+      },
+      {
+        "file": "sac_residual_ep2.mp4",
+        "episode": 2,
+        "success": 1.0,
+        "return": 4004.1,
+        "intervention_fraction": 1.0
+      }
+    ]
+  },
+  "sac_gated": {
+    "label": "SAC + gated residual (mod 1)",
+    "clips": [
+      {
+        "file": "sac_gated_ep0.mp4",
+        "episode": 0,
+        "success": 1.0,
+        "return": 2808.5,
+        "intervention_fraction": 0.486
+      },
+      {
+        "file": "sac_gated_ep1.mp4",
+        "episode": 1,
+        "success": 1.0,
+        "return": 2992.0,
+        "intervention_fraction": 0.44
+      },
+      {
+        "file": "sac_gated_ep2.mp4",
+        "episode": 2,
+        "success": 1.0,
+        "return": 3882.6,
+        "intervention_fraction": 0.142
+      }
+    ]
+  },
+  "sac_gated_force": {
+    "label": "SAC + gated residual + forces (mod 1 + 2)",
+    "clips": [
+      {
+        "file": "sac_gated_force_ep0.mp4",
+        "episode": 0,
+        "success": 1.0,
+        "return": 1457.6,
+        "intervention_fraction": 0.444
+      },
+      {
+        "file": "sac_gated_force_ep1.mp4",
+        "episode": 1,
+        "success": 1.0,
+        "return": 3372.0,
+        "intervention_fraction": 0.582
+      },
+      {
+        "file": "sac_gated_force_ep2.mp4",
+        "episode": 2,
+        "success": 1.0,
+        "return": 3815.0,
+        "intervention_fraction": 0.63
+      }
+    ]
+  }
+}

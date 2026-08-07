@@ -1,0 +1,157 @@
+{
+  "episodes": 20,
+  "mean_return": 7.903500000000001,
+  "std_return": 1.6656088226231271,
+  "sem_return": 0.3724414551308702,
+  "success_rate": 0.0,
+  "grasp_rate": 0.0,
+  "mean_best_distance": 0.398055,
+  "intervention_fraction": null,
+  "mean_correction": null,
+  "per_episode": [
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.447,
+      "length": 500,
+      "return": 3.93
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.447,
+      "length": 500,
+      "return": 8.43
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.4121,
+      "length": 500,
+      "return": 6.25
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.3853,
+      "length": 500,
+      "return": 9.52
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.5923,
+      "length": 500,
+      "return": 9.45
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.4581,
+      "length": 500,
+      "return": 9.6
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.4174,
+      "length": 500,
+      "return": 6.05
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.5211,
+      "length": 500,
+      "return": 9.52
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.3324,
+      "length": 500,
+      "return": 9.38
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.4121,
+      "length": 500,
+      "return": 5.74
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.3228,
+      "length": 500,
+      "return": 9.05
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.3881,
+      "length": 500,
+      "return": 9.05
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.4308,
+      "length": 500,
+      "return": 8.29
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.3367,
+      "length": 500,
+      "return": 6.19
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.448,
+      "length": 500,
+      "return": 7.02
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.3228,
+      "length": 500,
+      "return": 5.89
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.3289,
+      "length": 500,
+      "return": 8.68
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.3413,
+      "length": 500,
+      "return": 8.79
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.3224,
+      "length": 500,
+      "return": 9.83
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.2945,
+      "length": 500,
+      "return": 7.41
+    }
+  ],
+  "config": "random",
+  "label": "random agent",
+  "seed": 0,
+  "steps": 0
+}

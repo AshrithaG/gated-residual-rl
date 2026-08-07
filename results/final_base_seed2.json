@@ -1,0 +1,197 @@
+{
+  "episodes": 20,
+  "mean_return": 1831.725,
+  "std_return": 1085.9196779619567,
+  "sem_return": 242.81902180276154,
+  "success_rate": 0.2,
+  "grasp_rate": 0.8,
+  "mean_best_distance": 0.09868,
+  "intervention_fraction": 0.0,
+  "mean_correction": null,
+  "per_episode": [
+    {
+      "success": 1.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.0349,
+      "length": 500,
+      "return": 2465.01,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0295
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.0993,
+      "length": 500,
+      "return": 1061.02,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0408
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.1059,
+      "length": 500,
+      "return": 1110.94,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.047
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.1775,
+      "length": 500,
+      "return": 1745.73,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0326
+    },
+    {
+      "success": 1.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.0268,
+      "length": 500,
+      "return": 4027.86,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0339
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.1989,
+      "length": 500,
+      "return": 1760.16,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0425
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.0808,
+      "length": 500,
+      "return": 2616.96,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.03
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.1076,
+      "length": 500,
+      "return": 1151.07,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0474
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.0999,
+      "length": 500,
+      "return": 1229.93,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0418
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.0969,
+      "length": 500,
+      "return": 1078.6,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0415
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.1045,
+      "length": 500,
+      "return": 1192.3,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0449
+    },
+    {
+      "success": 1.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.0372,
+      "length": 500,
+      "return": 4408.81,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0333
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.104,
+      "length": 500,
+      "return": 1081.38,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0468
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.0959,
+      "length": 500,
+      "return": 1005.23,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0417
+    },
+    {
+      "success": 0.0,
+      "grasped": 0.0,
+      "best_obj_to_target": 0.099,
+      "length": 500,
+      "return": 1164.28,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0422
+    },
+    {
+      "success": 1.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.0304,
+      "length": 500,
+      "return": 4131.73,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0355
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.1599,
+      "length": 500,
+      "return": 1798.47,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0469
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.1058,
+      "length": 500,
+      "return": 1228.99,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0453
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.1073,
+      "length": 500,
+      "return": 1196.05,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0468
+    },
+    {
+      "success": 0.0,
+      "grasped": 1.0,
+      "best_obj_to_target": 0.1011,
+      "length": 500,
+      "return": 1179.98,
+      "intervention_fraction": 0.0,
+      "base_offset_y": -0.0457
+    }
+  ],
+  "config": "base",
+  "label": "frozen base policy",
+  "seed": 2,
+  "steps": 0
+}

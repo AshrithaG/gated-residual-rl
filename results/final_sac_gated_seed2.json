@@ -1,0 +1,16 @@
+{
+  "config": "sac_gated",
+  "label": "SAC + gated residual (mod 1)",
+  "steps": 200000,
+  "seed": 2,
+  "seconds": 1065.6,
+  "episodes": 20,
+  "mean_return": 3461.7125,
+  "std_return": 1052.542653567422,
+  "sem_return": 235.35569225947668,
+  "success_rate": 0.8,
+  "grasp_rate": 0.6,
+  "mean_best_distance": 0.04626,
+  "intervention_fraction": 0.8497,
+  "mean_correction": 0.18151999999999996
+}

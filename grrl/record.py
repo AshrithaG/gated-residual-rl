@@ -77,7 +77,11 @@ def policy_for(cfg: agents.Config, seed: int):
 def record(name: str, episodes: int = 3, seed: int = 0,
            seed_base: int = 100_000) -> list[dict]:
     cfg = agents.get(name)
-    env = cfg.build_env(seed=seed, render_mode="rgb_array")
+    # Same environment seed the reported final evaluation uses (train seed +
+    # 9000, an unseen stream of goal samples). Recording on the training env seed
+    # instead put the videos on a different task distribution from the headline
+    # numbers: the gated policy scored 85% in the table and 0% on camera.
+    env = cfg.build_env(seed=seed + 9_000, render_mode="rgb_array")
     act = policy_for(cfg, seed)
     VIDEOS.mkdir(parents=True, exist_ok=True)
     out = []

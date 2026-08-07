@@ -1,0 +1,16 @@
+{
+  "config": "sac_gated_force_aux",
+  "label": "SAC + gated residual + forces + aux loss (mod 1 + 2)",
+  "steps": 200000,
+  "seed": 0,
+  "seconds": 1693.1,
+  "episodes": 20,
+  "mean_return": 1889.789,
+  "std_return": 1393.4087403195806,
+  "sem_return": 311.5756663796934,
+  "success_rate": 0.35,
+  "grasp_rate": 0.85,
+  "mean_best_distance": 0.088525,
+  "intervention_fraction": 0.6434,
+  "mean_correction": 0.15872000000000003
+}

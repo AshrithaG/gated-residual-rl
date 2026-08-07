@@ -1,0 +1,16 @@
+{
+  "config": "sac_residual",
+  "label": "SAC + always-on residual",
+  "steps": 200000,
+  "seed": 2,
+  "seconds": 1057.9,
+  "episodes": 20,
+  "mean_return": 3516.058,
+  "std_return": 643.897955483631,
+  "sem_return": 143.97995990345322,
+  "success_rate": 0.9,
+  "grasp_rate": 0.8,
+  "mean_best_distance": 0.028224999999999993,
+  "intervention_fraction": 1.0,
+  "mean_correction": 0.22732999999999998
+}

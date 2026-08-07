@@ -1,0 +1,16 @@
+{
+  "config": "sac_gated_force",
+  "label": "SAC + gated residual + forces (mod 1 + 2)",
+  "steps": 200000,
+  "seed": 1,
+  "seconds": 1084.7,
+  "episodes": 20,
+  "mean_return": 2664.5455,
+  "std_return": 1370.8466131244409,
+  "sem_return": 306.5306213671605,
+  "success_rate": 0.65,
+  "grasp_rate": 0.85,
+  "mean_best_distance": 0.04875000000000001,
+  "intervention_fraction": 0.6887,
+  "mean_correction": 0.15143
+}
