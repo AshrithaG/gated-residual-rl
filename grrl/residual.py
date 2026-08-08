@@ -159,3 +159,86 @@ class BaseOnlyWrapper(gym.Wrapper):
             stats["intervention_fraction"] = 0.0
             stats["base_offset_y"] = round(float(self.base.offset[1]), 4)
         return obs, reward, terminated, truncated, info
+
+
+class ScriptedGateWrapper(ResidualWrapper):
+    """Residual behind a gate the policy does not control.
+
+    These are the controls that decide whether modification 1's learning matters.
+    The learned gate intervenes about 66% of the time and outperforms an always-on
+    residual, which admits two explanations: the gate learned *where* the base
+    policy needs help, or simply perturbing a decent controller less often is
+    better regardless of where you do it. Only a gate that opens without any
+    information can separate them.
+
+    modes
+    -----
+    ``random``
+        Opens with fixed probability, independent of state. Matched to the
+        learned gate's measured rate, this is the decisive control: if it scores
+        the same, modification 1's gate is contributing nothing beyond a lower
+        intervention rate.
+    ``phase``
+        Opens only while the gripper holds the peg -- a rule anyone could write
+        in one line without learning. Tests whether a *learned* gate is worth its
+        complexity over a hand-written one.
+    ``oracle``
+        Opens only during the final portion of the episode, where the base
+        policy's misalignment failure actually occurs. An upper bound on what
+        well-placed intervention can buy, not a deployable policy.
+    """
+
+    def __init__(self, env: gym.Env, mode: str = "random", rate: float = 0.66,
+                 alpha: float = 0.3, degradation: Degradation | None = None,
+                 seed: int = 0):
+        super().__init__(env, alpha=alpha, degradation=degradation, seed=seed)
+        if mode not in ("random", "phase", "oracle"):
+            raise ValueError(f"unknown gate mode {mode!r}")
+        self.mode = mode
+        self.rate = rate
+        self._rng = np.random.default_rng(seed + 555)
+        self.episode_open = 0
+        self._holding = False
+
+    def reset(self, **kwargs):
+        out = super().reset(**kwargs)
+        self.episode_open = 0
+        self._holding = False
+        return out
+
+    def _should_open(self) -> bool:
+        if self.mode == "random":
+            return bool(self._rng.random() < self.rate)
+        if self.mode == "phase":
+            return self._holding
+        # oracle: the last stretch of the episode, where insertion happens
+        horizon = getattr(self.env, "_max_episode_steps", 500) or 500
+        return self.episode_steps > horizon * (1.0 - self.rate)
+
+    def step(self, action):
+        residual = np.asarray(action, dtype=np.float32)[:4]
+        self.episode_steps += 1
+        open_gate = self._should_open()
+
+        base = self.base.act(self._obs)
+        self._base_action = base
+        if open_gate:
+            self.episode_open += 1
+            self.episode_correction += float(np.abs(self.alpha * residual).mean())
+            combined = np.clip(base + self.alpha * residual, -1.0, 1.0)
+        else:
+            combined = base
+
+        obs, reward, terminated, truncated, info = self.env.step(
+            combined.astype(np.float32))
+        self._obs = np.asarray(obs, dtype=np.float64)
+        self._holding = float(info.get("grasp_success", 0.0)) > 0
+
+        if terminated or truncated:
+            stats = info.setdefault("episode_stats", {})
+            stats["intervention_fraction"] = round(
+                self.episode_open / max(self.episode_steps, 1), 4)
+            stats["mean_correction"] = round(
+                self.episode_correction / max(self.episode_steps, 1), 4)
+            stats["gate_mode"] = self.mode
+        return obs, reward, terminated, truncated, info

@@ -40,11 +40,11 @@ per step, a 307$\times$ difference in reward density. Starting from that
 controller instead, we compare two residual formulations. A residual added at
 every timestep reaches 75\% $\pm$ 15 success; a residual behind a learned gate
 that decides when to take control reaches 85\% $\pm$ 4 while holding control in
-only 66\% of timesteps. With three seeds the difference in means is inside the
-noise, but the difference in spread is not: gating produces a 4$\times$ tighter
-distribution than the always-on residual and a 5$\times$ tighter one than the base
-policy it corrects, which varies between 20\% and 70\% depending on goal
-sampling. Our second modification, adding contact forces to the observation with
+only 66\% of timesteps. Neither difference is statistically established at three
+seeds --- the variance ratio of 14 falls short of the 5\% critical value of
+$F(2,2)$ --- so we report the gated variant's consistency (never worse on any
+seed, worst seed 25 points above the always-on variant's worst) as suggestive and
+identify the control that would settle it. Our second modification, adding contact forces to the observation with
 an auxiliary contact-prediction loss, fails in both compositions, and the reason
 is instructive: attached to from-scratch SAC the sensor is non-constant but
 carries no task information, with 5 of its 10 dimensions never varying and a

@@ -48,13 +48,26 @@ the failure is planning against a reward never observed, not a bad model.
 uv run python -m grrl.diagnose     # reproduces the 307x measurement in ~1 min
 ```
 
-**Gating buys reliability, not peak performance.** The gated residual reaches
-85% ± 4 against 75% ± 15 for an always-on residual. With three seeds the 10-point
-gap in means is *inside* the noise and this repo does not claim it — but the
-spread is not. Per seed: gated `[80, 85, 90]`, always-on `[55, 80, 90]`. Four
-times tighter, and the gated variant's worst seed beats the always-on variant's
-worst by 25 points, while holding control in 66% of timesteps instead of 100% and
-perturbing the base action half as much (mean correction 0.115 vs 0.216).
+**Gating looks like it buys reliability — but three seeds cannot prove it.** The
+gated residual reaches 85% ± 4 against 75% ± 15 for an always-on residual. Per
+seed: gated `[80, 85, 90]`, always-on `[55, 80, 90]`. It is tempting to say the
+means are within noise while the spread difference is real, and an earlier version
+of this README said exactly that. It does not survive a test: the variance ratio
+is 15²/4² ≈ 14 on (2,2) degrees of freedom, and *F*(2,2) at 5% is about 19. A
+standard deviation from three points is barely an estimate.
+
+So the honest status is **suggestive, not established**: the gated residual is
+never worse on any seed, its worst seed beats the always-on variant's worst by 25
+points, and it does this while holding control in 66% of timesteps instead of 100%
+and perturbing the base action half as much (mean correction 0.115 vs 0.216).
+Eight seeds are queued to settle it — see [NEXT_STEPS.md](NEXT_STEPS.md).
+
+**The control that decides whether any of this is about learning.** The gate could
+be helping simply because intervening less perturbs a decent base policy less,
+which any reduction in intervention would achieve. `sac_gate_random` opens at a
+fixed 66% with no state information; if it matches the learned gate, modification
+1's learning contributes nothing. That experiment is implemented and unrun, and it
+is the first thing to run next.
 
 The comparison that matters most: the base policy itself scores 45% ± 20, ranging
 from 20% to 70% purely on which goals the environment sampled. The gated residual
