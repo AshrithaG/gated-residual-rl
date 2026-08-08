@@ -1,0 +1,536 @@
+% Drop the official corl_2025.sty next to this file and it is picked up
+% automatically; otherwise a close-matching fallback layout is used so the
+% document always compiles.
+\documentclass{article}
+
+\IfFileExists{corl_2025.sty}{\usepackage{corl_2025}}{%
+  \usepackage[margin=1in]{geometry}
+  \usepackage{times}
+}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small}
+
+\title{When Should a Learned Policy Take Over?\\
+Gated Residual Reinforcement Learning for Contact-Rich Insertion}
+
+\author{Ashritha Gonuguntla\\
+Carnegie Mellon University\\
+\texttt{agonugun@andrew.cmu.edu}}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study peg insertion in MetaWorld and find that no from-scratch reinforcement
+learning method makes any progress at a 200k-step budget: PPO, SAC and a
+PETS-style model-based planner all remain at the random-agent return with a 0\%
+success rate. We show this is not a tuning failure by measuring the obstacle
+directly --- a random policy never exceeds 0.057 reward per step and never grasps
+the peg across 5000 steps, while a scripted base controller averages 4.60 reward
+per step, a 307$\times$ difference in reward density. Starting from that
+controller instead, we compare two residual formulations. A residual added at
+every timestep reaches 75\% $\pm$ 15 success; a residual behind a learned gate
+that decides when to take control reaches 85\% $\pm$ 4 while holding control in
+only 66\% of timesteps. With three seeds the difference in means is inside the
+noise, but the difference in spread is not: gating produces a 4$\times$ tighter
+distribution than the always-on residual and a 5$\times$ tighter one than the base
+policy it corrects, which varies between 20\% and 70\% depending on goal
+sampling. Our second modification, adding contact forces to the observation with
+an auxiliary contact-prediction loss, fails in both compositions, and the reason
+is instructive: attached to from-scratch SAC the sensor is non-constant but
+carries no task information, with 5 of its 10 dimensions never varying and a
+magnitude 105$\times$ smaller than under a policy that actually grasps, and
+attached to the gated residual --- where no dimension is dead --- ten extra
+observation dimensions cost 22 points of success rather than earning any. Videos and code:
+\url{https://ashrithag.github.io/gated-residual-rl/}
+\end{abstract}
+
+\section{Introduction}
+
+Contact-rich assembly is the setting where reinforcement learning is most often
+proposed and least often deployed. The usual explanation is sample efficiency,
+but on the task studied here the binding constraint turns out to be something
+more basic: the reward function, though nominally dense, carries no usable signal
+anywhere a randomly initialised policy is able to reach.
+
+That observation reframes the problem. If a learner cannot find the region where
+the reward has structure, the productive question is not which algorithm explores
+better but how to start inside that region --- which is what residual learning on
+top of an existing controller does. Modern manipulation practice has converged on
+this: policies are initialised from demonstrations or scripted controllers and
+improved from there, rather than trained from scratch.
+
+Residual formulations leave one design decision open that is rarely examined.
+The standard formulation adds the learned correction at every timestep, which
+means the learned component is always in control even where the base controller
+was already adequate. We ask whether the agent should instead learn \emph{when}
+to intervene, and we measure what that buys.
+
+Our contributions are: (i) a direct measurement of why from-scratch RL cannot
+work on this task, rather than an assertion that it does not; (ii) a gated
+residual formulation whose benefit we characterise as reduced variance rather
+than improved peak performance, which is what three seeds actually support; and
+(iii) a negative result on contact sensing, tested in two compositions, with a
+mechanism for the failure in each.
+
+\section{Environment}
+
+We use \texttt{peg-insert-side} from MetaWorld~\cite{yu2020meta}, a Sawyer arm
+that must grasp a peg from a table and insert it laterally into a hole in a fixed
+box. The environment follows the Gymnasium interface~\cite{towers2024gymnasium}
+and runs in MuJoCo~\cite{todorov2012mujoco}. Episodes last 500 steps with no
+early termination on success, so return accumulates while the peg remains
+inserted.
+
+Observations are 39-dimensional: end-effector position, gripper aperture, object
+and goal poses, and the previous timestep's observation. The action space is
+4-dimensional --- a Cartesian end-effector delta plus a gripper command --- in
+$[-1, 1]$. Goal and object positions are resampled every episode, which is the
+dominant source of variance in our results and something we return to in
+Section~\ref{sec:analysis}.
+
+A detail worth stating because it shapes every from-scratch result: under a
+random policy, 25 of the 39 observation dimensions have standard deviation below
+0.01. The object never moves, so the dimensions describing it are constant. A
+random agent is effectively acting in a 14-dimensional space in which nothing it
+does is visible.
+
+\subsection{Reward function}
+
+We use MetaWorld's shaped reward unmodified, so that our comparison is against
+the standard benchmark rather than a reward we tuned. It is a weighted sum of a
+reaching term, a grasping term, and a placing term that measures peg-to-hole
+distance, bounded in $[0, 10]$ per step. Success is MetaWorld's own criterion:
+peg-to-target distance below 0.07\,m.
+
+The reward is dense in the sense that it is defined everywhere, but its
+\emph{magnitude} is concentrated where the gripper is holding the peg near the
+hole. Table~\ref{tab:density} makes the consequence concrete. Across 5000 steps a
+random policy never once exceeds 0.057 reward, never reaches 0.1, and never
+grasps the peg. The base controller exceeds 1.0 reward in 74\% of its steps. The
+gradient a from-scratch learner needs exists, but not where it can be observed.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+policy & mean reward/step & max seen & steps $>$0.1 & steps $>$1.0 & holding peg \\
+\midrule
+random agent        & 0.015 & 0.057 & 0.0\% & 0.0\% & 0.0\% \\
+frozen base policy  & 4.601 & 10.000 & 82.9\% & 74.2\% & 4.9\% \\
+\bottomrule
+\end{tabular}
+\caption{Reward density over 5000 environment steps. The base policy experiences
+307$\times$ the reward per step that random exploration does. This is the reason
+every from-scratch curve in Figure~\ref{fig:curves} is flat, and it is a property
+of the task, not of the algorithms.}
+\label{tab:density}
+\end{table}
+
+\section{Methods}
+
+\subsection{Base policies and the three required algorithms}
+
+The \textbf{random agent} samples uniformly from the action space. The
+\textbf{frozen base policy} is MetaWorld's scripted controller for this task,
+which we treat as a black box and never update; it is the reference every
+residual method is measured against.
+
+For \textbf{on-policy policy gradient} we use PPO~\cite{schulman2017ppo} and for
+\textbf{off-policy Q-learning} we use SAC~\cite{haarnoja2018sac}, both from
+Stable-Baselines3~\cite{raffin2021sb3} with default hyperparameters. For
+\textbf{model-based} RL we implement a PETS-style
+agent~\cite{chua2018pets} ourselves: an ensemble of five probabilistic MLPs
+predicting state deltas, trained on all collected transitions, with actions
+chosen by MPPI~\cite{williams2017mppi} planning over a 20-step horizon using 200
+sampled trajectories. The dynamics model learns well --- validation loss falls
+from 0.157 to 0.008 --- which isolates the failure to planning against a reward
+the agent has never observed rather than to model quality.
+
+\subsection{Modification 1: learned intervention gating}
+
+Let $\pi_b(s)$ be the frozen base action and $a_r \in [-1,1]^4$ the learned
+residual. The standard residual formulation~\cite{johannink2019residual,
+silver2018residual} executes
+\begin{equation}
+a = \mathrm{clip}\left(\pi_b(s) + \alpha \, a_r,\ -1,\ 1\right),
+\end{equation}
+with scale $\alpha = 0.5$. The learned component is always active.
+
+We extend the policy output to $[a_r, g]$ with $g \in [-1, 1]$ and execute
+\begin{equation}
+a = \mathrm{clip}\left(\pi_b(s) + \alpha \, a_r \cdot \mathbb{1}[g > 0],\ -1,\ 1\right),
+\end{equation}
+so a single extra action dimension decides, per timestep, whether the correction
+is applied at all. To make abstention the default rather than an accident, the
+reward is augmented with a small penalty on intervening,
+\begin{equation}
+r' = r - \lambda \,\mathbb{1}[g > 0], \qquad \lambda = 0.02,
+\end{equation}
+which is roughly 0.4\% of the reward available in a good step: enough to break
+ties toward the base controller, not enough to discourage a correction that
+earns anything.
+
+The gate is a hard threshold rather than a soft blend deliberately. A soft blend
+is a reparameterisation of the always-on residual --- it can only scale the
+correction, never decline to make one --- and it would not let us measure the
+quantity we care about, which is the fraction of timesteps the learned policy
+holds control.
+
+\subsection{Modification 2: contact forces and an auxiliary contact loss}
+
+Insertion is a task humans perform largely by feel, which motivates giving the
+agent contact information. We append the six-dimensional external contact-force
+vector on the gripper bodies, read from MuJoCo's \texttt{cfrc\_ext}, to the
+observation, plus a binary contact indicator and its three-step history, taking
+the observation from 39 to 49 dimensions.
+
+Forces alone tell the policy that contact occurred but not what it implies, so we
+add an auxiliary head on the shared feature extractor that predicts whether
+contact will be present at the next timestep, trained with binary cross-entropy
+alongside the critic loss and weighted at 0.1. The intent is to shape the
+representation toward contact events without altering the reward.
+
+\section{Experimental setup}
+
+Every configuration runs for 200k environment steps and is evaluated every 10k
+steps on 10 episodes, using one shared evaluation routine so that all curves in
+Figure~\ref{fig:curves} are produced identically. Final numbers are 20 episodes
+on an environment seed offset by 9000 from the training seed, so the goal samples
+at evaluation were never trained on. The two residual variants, the combined
+modification, and the baselines each ran three training seeds; the from-scratch
+methods ran one, since a 0\% success rate leaves nothing for a second seed to
+resolve. All runs were on an Apple M4 Pro CPU; a residual run takes about 18
+minutes and the PETS run about 22.
+
+\section{Results}
+
+Figure~\ref{fig:curves} places every method on shared axes and
+Table~\ref{tab:results} gives the final numbers. The outcome separates into two
+regimes with nothing in between. Every method trained from scratch --- PPO, SAC,
+PETS, and both variants of modification 2 --- finishes indistinguishable from the
+random agent, at 0\% success. Every method built on the frozen base policy
+finishes between 35\% and 85\% success. No configuration lands in the middle.
+
+Within the second regime the ordering is: gated residual (85\% $\pm$ 4) $>$
+always-on residual (75\% $\pm$ 15) $>$ gated residual with contact forces
+(63\% $\pm$ 14) $>$ base policy alone (45\% $\pm$ 20) $>$ gated residual with
+forces and the auxiliary loss (35\%). Figure~\ref{fig:gating} reports the two
+quantities the return axis cannot show: how often the gate actually held control,
+and where each individual seed finished.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../results/figures/learning_curves.png}
+\caption{Mean return (left) and success rate (right) against environment steps,
+all methods on shared axes, with the random agent and frozen base policy as
+horizontal references. Shaded bands are $\pm 1$ standard deviation across
+training seeds. PPO, SAC, PETS and both variants of modification 2 applied to
+from-scratch SAC are indistinguishable from the random agent for the whole
+budget.}
+\label{fig:curves}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+method & seeds & success rate & return & intervention \\
+\midrule
+random agent                       & 3 & 0\%          & 8 $\pm$ 1     & --- \\
+PPO (on-policy PG)                 & 1 & 0\%          & 15            & --- \\
+SAC (off-policy Q)                 & 1 & 0\%          & 281           & --- \\
+PETS (model-based)                 & 1 & 0\%          & 10            & --- \\
+SAC + forces (mod 2)               & 1 & 0\%          & 43            & --- \\
+SAC + forces + aux (mod 2)         & 1 & 0\%          & 15            & --- \\
+\midrule
+frozen base policy                 & 3 & 45\% $\pm$ 20 & 2467 $\pm$ 487 & 0\% \\
+always-on residual                 & 3 & 75\% $\pm$ 15 & 2842 $\pm$ 587 & 100\% \\
+\textbf{gated residual (mod 1)}    & 3 & \textbf{85\% $\pm$ 4} & \textbf{3295 $\pm$ 270} & \textbf{66\%} \\
+gated + forces (mod 1+2)           & 3 & 63\% $\pm$ 14 & 2494 $\pm$ 320 & 63\% \\
+gated + forces + aux (mod 1+2)     & 1 & 35\%          & 1890          & 64\% \\
+\bottomrule
+\end{tabular}
+\caption{Final evaluation: 20 episodes on a held-out environment seed. $\pm$ is
+the standard deviation across training seeds. Intervention is the fraction of
+timesteps the learned policy held control.}
+\label{tab:results}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../results/figures/gating.png}
+\caption{Left: fraction of timesteps the learned policy holds control. The gate
+climbs from near zero and settles around 60\%, never approaching the 100\% an
+always-on residual uses by construction. Right: every seed's final success rate.
+The gated residual's advantage is the tightness of its distribution, not the
+height of its mean.}
+\label{fig:gating}
+\end{figure}
+
+\section{Analysis}
+\label{sec:analysis}
+
+\subsection{Learning curves}
+
+The most striking feature of Figure~\ref{fig:curves} is a flat line through five
+configurations. PPO, SAC, PETS, and both mod-2 variants on from-scratch SAC end
+at returns of 15, 281, 10, 43 and 15 against the random agent's 8, with 0\%
+success throughout. SAC's 281 comes almost entirely from a single late upturn in
+its final 10k steps, and PPO shows a similar transient near 180k that collapses
+immediately afterward: both are consistent with an agent occasionally brushing
+the peg and receiving a burst of reaching reward, not with learning the task.
+
+Table~\ref{tab:density} explains all five curves at once, and it is worth being
+precise about what it rules out. It is not that the reward is sparse --- it is
+defined at every step. It is that the reward's informative range is inaccessible:
+a random policy's maximum observed reward, 0.057, is below the base policy's
+\emph{mean} by two orders of magnitude. No exploration bonus over a signal that
+does not vary can help, and the PETS result shows the failure survives having an
+accurate dynamics model, since planning maximises a reward the agent has never
+seen take a large value.
+
+The residual curves behave differently in kind. All three start near the base
+policy's return, because at initialisation the correction is small and the base
+controller is doing the work; they then rise above it. The gated residual ends
+highest, and its band is visibly narrower than the always-on residual's for the
+last 100k steps.
+
+\subsection{Success rates and intervention}
+
+Return and success are not interchangeable here, which is why we report both. A
+policy can accumulate substantial return by holding the peg near the hole without
+inserting it, and the base policy's 2467 return at 45\% success is exactly that
+profile.
+
+The gated residual reaches 85\% $\pm$ 4 against 75\% $\pm$ 15 for the always-on
+residual. We do not claim the 10-point difference in means is significant: with
+three seeds and 20 evaluation episodes, the standard error on a proportion near
+0.8 is roughly 9 points, and the means are within it. The claim the data does
+support is about spread. Per seed, the gated residual scores $\{80, 85, 90\}$ and
+the always-on residual $\{55, 80, 90\}$ --- a 4$\times$ difference in standard
+deviation, with the gated variant's worst seed 25 points above the always-on
+variant's worst.
+
+That matters more than the mean for a controller anyone would deploy, and it is
+sharpened by the base policy's own variance: 45\% $\pm$ 20, ranging from 20\% to
+70\% depending purely on which goal positions the environment sampled. The gated
+residual is not only better than the controller it corrects but roughly five
+times more consistent than it.
+
+The intervention numbers say what the gate learned. It settles near 66\% of
+timesteps rather than the 100\% the always-on formulation uses, at a mean
+correction magnitude of 0.115 against 0.216 --- roughly half the deviation from
+the base action. It reaches equal or better performance while leaving the base
+controller in charge a third of the time and perturbing it less when it does
+intervene.
+
+We want to flag one result we initially over-read. On seed 0 alone the
+intervention rate rose to 76\% by 50k steps and then fell to 34\%, which looked
+like the gate learning to hand control back as it improved. That pattern did not
+replicate: averaged over three seeds the rate climbs and then plateaus, as
+Figure~\ref{fig:gating} shows. Seed 2 ends at 91\% intervention with 80\%
+success. The honest statement is that the gate converges to partial control, and
+where it settles varies substantially by seed.
+
+\subsection{Failure cases}
+
+\textbf{From-scratch methods fail identically and visibly.} In the recorded
+videos, PPO, SAC and PETS all produce an arm that drifts in free space above the
+table, never closing the gripper on the peg. The 0\% grasp rate is the whole
+story: nothing downstream of grasping can be learned because it is never sampled.
+
+\textbf{The base policy fails by misalignment, not by missing.} It reliably
+reaches and grasps, then approaches the hole at a slight lateral offset and
+pushes the peg against the face of the box, accumulating reaching reward while
+never inserting. This is a systematic failure mode rather than noise, which is
+precisely why a residual can correct it: the correction needed is a small,
+consistent lateral adjustment during the insertion phase.
+
+\textbf{The always-on residual fails by disturbing a working base action.} Its
+worst seed reaches only 55\%, below two of the three base-policy seeds. Because
+the correction is applied during the reach and grasp phases as well as the
+insertion phase, a correction tuned for insertion can perturb a grasp that was
+about to succeed. This is the failure the gate is designed to prevent, and the
+tighter distribution in Figure~\ref{fig:gating} is the evidence that it does.
+
+\textbf{Modification 2 fails twice, for two different reasons.} Applied to
+from-scratch SAC the force channels are not, as we first assumed, identically
+zero --- a flailing arm registers incidental table and self-contact in 99.6\% of
+steps. The precise problem is that this signal is 105$\times$ smaller in mean
+magnitude and 53$\times$ lower in variance than under a policy that grasps the
+peg, and that 5 of its 10 dimensions never vary at all. It is non-constant but
+task-uninformative, which is the worst case for a learner: those dimensions
+consume capacity and supply nothing. Applied to the gated residual, where no
+force dimension is dead and the mean magnitude is 21.7 against 0.21, it costs
+22 points of success (63\% $\pm$ 14 against 85\% $\pm$ 4). The auxiliary loss
+makes it worse still, at 35\%. Our reading is that ten extra observation
+dimensions --- six of them a noisy, high-variance force signal --- enlarge the
+input space faster than the contact information pays for itself at a 200k-step
+budget, and that the auxiliary objective competes with the critic for the same
+shared representation rather than complementing it.
+
+\subsection{Comparison across all methods}
+
+The gap between any from-scratch method and any residual method (0\% versus
+63--85\%) is far larger than any gap among the residual methods (63--85\%), and
+larger than the gap between the best residual method and the base policy (85\%
+versus 45\%). The ordering of contributions is therefore unambiguous: having a
+competent base policy matters most, how the residual is composed with it matters
+second, and the choice among PPO, SAC and PETS does not matter at all here
+because none of them reach the part of the task where the choice could express
+itself.
+
+This is a narrow claim about a task with an inaccessible reward, and we would not
+generalise it to manipulation broadly. Its practical form is that measuring
+reward density under the policy you actually have --- one 5000-step rollout ---
+tells you before you spend any compute whether from-scratch RL is worth
+attempting.
+
+\subsection{Comparison across the two modifications}
+
+The two modifications came out asymmetric, and instructively so. Modification 1
+improves on the always-on residual on the metric we can defend (spread) while
+reducing intervention by a third; modification 2 does not help in either
+composition and actively hurts in the one where its signal is present.
+
+The composition experiment is what makes the second result interpretable. Had we
+only run modification 2 on from-scratch SAC, the correct conclusion would have
+been unavailable: a 0\% result there is consistent both with contact sensing
+being useless and with it never having been tested, since a sensor on a policy
+that never touches anything is wired to nothing. Composing it with modification 1
+put the sensor in contact 99\% of the time and yielded a real, negative answer at
+this budget.
+
+We deliberately did not tune modification 2 after seeing it fail --- for example
+by normalising the force channels, reducing their dimensionality, or lowering the
+auxiliary weight. Any of those might rescue it, and all of them would be chosen
+with knowledge of the result they were meant to produce. We prefer to report the
+pre-registered version and name the tuning as future work.
+
+\section{Conclusion}
+
+On MetaWorld peg insertion, no from-scratch RL method we tried makes progress in
+200k steps, and the reason is measurable rather than speculative: the reward's
+informative range lies entirely outside what a random policy can reach, a
+307$\times$ gap in reward density. Starting from a scripted controller instead,
+a residual behind a learned intervention gate reaches 85\% $\pm$ 4 success
+against 45\% $\pm$ 20 for the controller alone and 75\% $\pm$ 15 for an always-on
+residual, while holding control in only 66\% of timesteps and perturbing the base
+action half as much. With three seeds the mean improvement over the always-on
+residual is inside the noise; the 4$\times$ reduction in variance is not, and for
+a deployable controller that is the more useful property. Adding contact-force
+sensing failed in both compositions we tested, and the auxiliary contact loss
+made it worse.
+
+The broader lesson we take is about where to spend effort. Two cheap
+measurements --- reward density under the policy you have, and whether a proposed
+sensor is ever non-constant --- would each have predicted a result that cost
+hours of training to discover.
+
+\section{Future work}
+
+Three directions follow directly. First, the gate is currently a per-timestep
+binary decision with no temporal structure; intervention is naturally
+phase-structured, and a gate with hysteresis or an explicit option-style duration
+would likely both perform better and produce a more interpretable intervention
+profile than the noisy 40--90\% range we observe across seeds. Second,
+modification 2 deserves the tuning we withheld: normalising the force channels,
+reducing them to a contact indicator plus magnitude, and sweeping the auxiliary
+weight would separate ``contact sensing does not help here'' from ``this
+encoding of contact sensing does not help here.'' Third, the variance we found in
+the base policy itself (20--70\% by goal sampling) suggests the most valuable
+extension is a gate conditioned on predicted base-policy failure --- essentially
+a learned runtime monitor --- which would connect this work to uncertainty-based
+intervention rather than reward-driven gating alone.
+
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+
+\bibitem{yu2020meta}
+T. Yu, D. Quillen, Z. He, R. Julian, K. Hausman, C. Finn, and S. Levine.
+\newblock Meta-World: A benchmark and evaluation for multi-task and meta
+reinforcement learning.
+\newblock \emph{Conference on Robot Learning}, 2020.
+
+\bibitem{towers2024gymnasium}
+M. Towers et al.
+\newblock Gymnasium: A standard interface for reinforcement learning
+environments.
+\newblock \emph{arXiv:2407.17032}, 2024.
+
+\bibitem{todorov2012mujoco}
+E. Todorov, T. Erez, and Y. Tassa.
+\newblock MuJoCo: A physics engine for model-based control.
+\newblock \emph{IEEE/RSJ International Conference on Intelligent Robots and
+Systems}, 2012.
+
+\bibitem{schulman2017ppo}
+J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov.
+\newblock Proximal policy optimization algorithms.
+\newblock \emph{arXiv:1707.06347}, 2017.
+
+\bibitem{haarnoja2018sac}
+T. Haarnoja, A. Zhou, P. Abbeel, and S. Levine.
+\newblock Soft actor-critic: Off-policy maximum entropy deep reinforcement
+learning with a stochastic actor.
+\newblock \emph{International Conference on Machine Learning}, 2018.
+
+\bibitem{chua2018pets}
+K. Chua, R. Calandra, R. McAllister, and S. Levine.
+\newblock Deep reinforcement learning in a handful of trials using probabilistic
+dynamics models.
+\newblock \emph{Advances in Neural Information Processing Systems}, 2018.
+
+\bibitem{williams2017mppi}
+G. Williams, N. Wagener, B. Goldfain, P. Drews, J. Rehg, B. Boots, and
+E. Theodorou.
+\newblock Information theoretic MPC for model-based reinforcement learning.
+\newblock \emph{IEEE International Conference on Robotics and Automation}, 2017.
+
+\bibitem{johannink2019residual}
+T. Johannink, S. Bahl, A. Nair, J. Luo, A. Kumar, M. Loskyll, J. A. Ojea,
+E. Solowjow, and S. Levine.
+\newblock Residual reinforcement learning for robot control.
+\newblock \emph{IEEE International Conference on Robotics and Automation}, 2019.
+
+\bibitem{silver2018residual}
+T. Silver, K. Allen, J. Tenenbaum, and L. Kaelbling.
+\newblock Residual policy learning.
+\newblock \emph{arXiv:1812.06298}, 2018.
+
+\bibitem{raffin2021sb3}
+A. Raffin, A. Hill, A. Gleave, A. Kanervisto, M. Ernestus, and N. Dormann.
+\newblock Stable-Baselines3: Reliable reinforcement learning implementations.
+\newblock \emph{Journal of Machine Learning Research}, 22(268):1--8, 2021.
+
+\end{thebibliography}
+
+\appendix
+\section{Reproducing these results}
+
+\begin{verbatim}
+uv sync
+uv run python -m grrl.diagnose                    # Table 1
+uv run python -m grrl.train ppo sac --steps 200000
+uv run python -m grrl.pets --steps 40000
+uv run python -m grrl.train sac_residual sac_gated \
+    sac_gated_force --steps 200000 --seeds 0 1 2
+uv run python -m grrl.plots                       # Figures 1 and 2
+uv run python -m grrl.record random base ppo sac pets \
+    sac_residual sac_gated sac_gated_force
+uv run python tools/build_site.py                 # videos page
+\end{verbatim}
+
+\end{document}

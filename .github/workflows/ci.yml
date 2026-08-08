@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # The tests check the wrapper invariants the whole comparison rests on: that a
+  # closed gate is genuinely invisible, and that the force channels carry nothing
+  # without contact. No training, so this runs in under a minute.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: uv sync --extra dev
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+
+  # A short smoke run of every configuration, so a broken config surfaces here
+  # rather than four hours into a training sweep.
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - run: uv sync
+      - run: uv run python -m grrl.train sac_gated sac_gated_force --steps 2000 --eval-every 1000

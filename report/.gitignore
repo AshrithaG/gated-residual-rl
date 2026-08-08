@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+results/models/
+report/*.aux
+report/*.log
+report/*.out
+report/main.bbl
+report/main.blg

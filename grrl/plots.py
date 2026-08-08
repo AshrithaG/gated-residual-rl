@@ -20,6 +20,14 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+
+# These figures get scaled down to text width in the report, so anything set at
+# a comfortable on-screen size ends up unreadable in print.
+plt.rcParams.update({
+    "font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11,
+    "xtick.labelsize": 10, "ytick.labelsize": 10, "legend.fontsize": 9,
+    "figure.titlesize": 13,
+})
 import numpy as np  # noqa: E402
 
 RESULTS = Path("results")
@@ -77,7 +85,7 @@ def _flat_line(ax, name: str, xmax: float):
 def learning_curves(out: Path | None = None):
     order = ["ppo", "sac", "pets", "sac_force", "sac_force_aux",
              "sac_residual", "sac_gated", "sac_gated_force", "sac_gated_force_aux"]
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5.2))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.6))
 
     # left: the figure the rubric asks for, every method on shared axes
     ax = axes[0]
@@ -100,7 +108,7 @@ def learning_curves(out: Path | None = None):
     ax.set_ylabel("mean return over 10 evaluation episodes")
     ax.set_title("Return", fontsize=11)
     ax.grid(alpha=0.25)
-    ax.legend(fontsize=7.5, loc="center left", framealpha=0.92)
+    ax.legend(fontsize=8.5, loc="center left", framealpha=0.94)
 
     # right: success rate, the metric that actually says whether the peg went in.
     # Return and success are not interchangeable here -- a policy can accumulate
@@ -140,7 +148,7 @@ def learning_curves(out: Path | None = None):
 
 def gating_behaviour(out: Path | None = None):
     """What the gate actually learned, which the return axis cannot show."""
-    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5.0))
 
     ax = axes[0]
     for name in ("sac_gated", "sac_gated_force"):
