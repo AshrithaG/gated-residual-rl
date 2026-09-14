@@ -36,9 +36,9 @@ deviation across training seeds.
 
 **No from-scratch method learns anything, and it is not undertuning.** PPO, SAC
 and a PETS-style planner all finish at the random-agent line with 0% success. The
-reason is measurable: across 5000 steps a random policy never exceeds **0.057**
-reward per step and never once grasps the peg, while the base controller averages
-**4.60** — a **307× gap in reward density**. MetaWorld's reward is dense in the
+reason is measurable: across 5000 steps a random policy averages **0.015** reward
+per step, never exceeds 0.057, and never once grasps the peg, while the base
+controller averages **4.60**: a **307× gap in mean reward density**. MetaWorld's reward is dense in the
 sense of being defined everywhere, but its magnitude lives entirely where the
 gripper is already holding the peg. There is no gradient to climb. The PETS run
 makes this sharper: its dynamics model trains cleanly (loss 0.157 → 0.008), so
@@ -59,7 +59,8 @@ standard deviation from three points is barely an estimate.
 So the honest status is **suggestive, not established**: the gated residual is
 never worse on any seed, its worst seed beats the always-on variant's worst by 25
 points, and it does this while holding control in 66% of timesteps instead of 100%
-and perturbing the base action half as much (mean correction 0.115 vs 0.216).
+and perturbing the base action 38% less (mean correction 0.138 vs 0.221,
+averaged over the three seeds).
 Eight seeds are queued to settle it — see [NEXT_STEPS.md](NEXT_STEPS.md).
 
 **The control that decides whether any of this is about learning.** The gate could
